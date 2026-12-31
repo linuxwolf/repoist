@@ -1,6 +1,7 @@
 [tools]
 arbitre = "3.2.0"
 bat = "0.27.0"
+deno = "2.9.10"
 gh = "2.108.0"
 lefthook = "2.3.3"
 shellcheck = "0.12.0"
