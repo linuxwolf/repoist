@@ -12,10 +12,14 @@ shellcheck = "0.12.0"
 description = "Lint GitHub Actions workflows"
 run = "arbitre"
 
+[tasks."lint:deno"]
+description = "Format-check and lint Deno code"
+run = "deno task check"
+
 [tasks.check]
 description = "Run all checks"
 depends = ["lint:*"]
 
 [tasks.test]
-description = "Run tests (placeholder; replace in your project)"
-run = "echo 'No tests defined yet'"
+description = "Run Deno tests with coverage"
+run = "deno task test"
