@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "main",
+      "name": "repoist",
       "dependencies": {
         "@octokit/types": "^16.0.0",
         "octokit": "^5.0.5",
