@@ -1,0 +1,25 @@
+{
+  "name": "repoist",
+  "version": "0.1.0",
+  "module": "src/main.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/chai": "^5.2.3",
+    "@types/chai-as-promised": "^8.0.2",
+    "@types/sinon": "^22.0.2",
+    "chai": "^6.3.0",
+    "chai-as-promised": "^8.0.2",
+    "sinon": "^22.1.0",
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@octokit/types": "^16.0.0",
+    "octokit": "^5.0.5"
+  }
+}

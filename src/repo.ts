@@ -34,7 +34,7 @@ export class RepoSetup {
       repo = path;
     } catch (err) {
       console.error(`could not create repo: ${(err as Error).message}`);
-      Deno.exit(1);
+      process.exit(1);
     }
     console.log(`repo is "${repo.owner}/${repo.name}"`);
 
@@ -55,7 +55,7 @@ export class RepoSetup {
       console.error(
         `could not apply "default-branch" ruleset: ${(err as Error).message}`,
       );
-      Deno.exit(1);
+      process.exit(1);
     }
   }
 
@@ -135,8 +135,8 @@ export class RepoSetup {
 
   static open(repo: string, owner?: string, auth?: string) {
     if (!auth) {
-      auth = Deno.env.get("REPOIST_GITHUB_TOKEN") ||
-        Deno.env.get("GITHUB_TOKEN")!;
+      auth = process.env.REPOIST_GITHUB_TOKEN ||
+        process.env.GITHUB_TOKEN!;
     }
     const client = new internals.Octokit({ auth });
 

@@ -1,16 +1,18 @@
-// deno-lint-ignore-file no-explicit-any
+import { afterEach, beforeEach, describe, it } from "bun:test";
 import { Octokit, RequestError } from "octokit";
-import { spy, stub } from "@std/testing/mock";
-import { expect } from "@std/expect";
+import { expect } from "chai";
+import sinon from "sinon";
 import { internals, RepoSetup } from "./repo.ts";
 import { Ruleset } from "./ruleset.ts";
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 function stubRepos(obj: any, methodName: string, impl: () => any) {
-  return stub(obj, methodName, spy(() => impl()) as any);
+  return sinon.stub(obj, methodName).callsFake(() => impl());
 }
 
 function stubUsers(obj: any, methodName: string, impl: () => any) {
-  return stub(obj, methodName, spy(() => impl()) as any);
+  return sinon.stub(obj, methodName).callsFake(() => impl());
 }
 
 function buildClient() {
@@ -33,9 +35,11 @@ const error500 = new RequestError(
   { request: { url: "/repos/owner/repo", headers: {} } } as any,
 );
 
-stub(Deno, "exit", (code?: number) => {
-  throw new Error(`Deno.exit(${code})`) as never;
-});
+function stubExit() {
+  return sinon.stub(process, "exit").callsFake((code?: string | number | null) => {
+    throw new Error(`process.exit(${code})`);
+  });
+}
 
 function stubRuleset(mockImpl: {
   get?: () => Promise<any>;
@@ -49,7 +53,7 @@ function stubRuleset(mockImpl: {
   const orig = internals.Ruleset;
   internals.Ruleset = MockRuleset as any;
   return {
-    [Symbol.dispose]: () => {
+    restore: () => {
       internals.Ruleset = orig;
     },
   };
@@ -57,151 +61,153 @@ function stubRuleset(mockImpl: {
 
 // -- Constructor --
 
-Deno.test("RepoSetup.constructor tests", async (t) => {
+describe("RepoSetup.constructor tests", () => {
   const client = buildClient();
 
-  await t.step("sets repo and owner", () => {
+  it("sets repo and owner", () => {
     const rs = new RepoSetup(client, "myrepo", "myowner");
-    expect(rs.repo).toBe("myrepo");
-    expect(rs.owner).toBe("myowner");
+    expect(rs.repo).to.equal("myrepo");
+    expect(rs.owner).to.equal("myowner");
   });
 
-  await t.step("owner is optional", () => {
+  it("owner is optional", () => {
     const rs = new RepoSetup(client, "myrepo");
-    expect(rs.repo).toBe("myrepo");
-    expect(rs.owner).toBeUndefined();
+    expect(rs.repo).to.equal("myrepo");
+    expect(rs.owner).to.be.undefined;
   });
 });
 
 // -- open() --
 
-Deno.test("RepoSetup.open() tests", async (t) => {
-  await t.step("returns RepoSetup instance", () => {
+describe("RepoSetup.open() tests", () => {
+  const env = process.env;
+
+  afterEach(() => {
+    Object.defineProperty(process, "env", { value: env, configurable: true });
+  });
+
+  it("returns RepoSetup instance", () => {
     const rs = RepoSetup.open("myrepo", "myowner", "test-token");
-    expect(rs).toBeInstanceOf(RepoSetup);
-    expect(rs.owner).toBe("myowner");
-    expect(rs.repo).toBe("myrepo");
+    expect(rs).to.be.instanceOf(RepoSetup);
+    expect(rs.owner).to.equal("myowner");
+    expect(rs.repo).to.equal("myrepo");
   });
 
-  await t.step("without owner", () => {
+  it("without owner", () => {
     const rs = RepoSetup.open("myrepo", undefined, "test-token");
-    expect(rs).toBeInstanceOf(RepoSetup);
-    expect(rs.owner).toBeUndefined();
-    expect(rs.repo).toBe("myrepo");
+    expect(rs).to.be.instanceOf(RepoSetup);
+    expect(rs.owner).to.be.undefined;
+    expect(rs.repo).to.equal("myrepo");
   });
 
-  await t.step("uses env var REPOIST_GITHUB_TOKEN when auth is missing", () => {
-    using stubEnv = stub(
-      Deno.env,
-      "get",
-      (key: string) =>
-        key === "REPOIST_GITHUB_TOKEN" ? "env-provided-token" : undefined,
-    );
+  it("uses env var REPOIST_GITHUB_TOKEN when auth is missing", () => {
+    Object.defineProperty(process, "env", {
+      value: { REPOIST_GITHUB_TOKEN: "env-provided-token" },
+      configurable: true,
+    });
+
     const rs = RepoSetup.open("myrepo");
-    expect(rs).toBeInstanceOf(RepoSetup);
-    expect(rs.repo).toBe("myrepo");
-    expect(rs.owner).toBeUndefined();
-
-    // Verification of stub call count
-    expect(stubEnv.calls.length).toBe(1);
-    expect(stubEnv.calls[0].args).toEqual(["REPOIST_GITHUB_TOKEN"]);
+    expect(rs).to.be.instanceOf(RepoSetup);
+    expect(rs.repo).to.equal("myrepo");
+    expect(rs.owner).to.be.undefined;
   });
 
-  await t.step(
-    "uses fallback env var GITHUB_TOKEN when auth is missing",
-    () => {
-      using stubEnv = stub(
-        Deno.env,
-        "get",
-        (key: string) => key === "GITHUB_TOKEN" ? "fallback-token" : undefined,
-      );
-      const rs = RepoSetup.open("myrepo");
-      expect(rs).toBeInstanceOf(RepoSetup);
-      expect(rs.owner).toBeUndefined();
+  it("uses fallback env var GITHUB_TOKEN when auth is missing", () => {
+    Object.defineProperty(process, "env", {
+      value: { GITHUB_TOKEN: "fallback-token" },
+      configurable: true,
+    });
 
-      // Verification of stub call count
-      expect(stubEnv.calls.length).toBe(2);
-      expect(stubEnv.calls[0].args).toEqual(["REPOIST_GITHUB_TOKEN"]);
-      expect(stubEnv.calls[1].args).toEqual(["GITHUB_TOKEN"]);
-    },
-  );
+    const rs = RepoSetup.open("myrepo");
+    expect(rs).to.be.instanceOf(RepoSetup);
+    expect(rs.owner).to.be.undefined;
+    expect(rs.repo).to.equal("myrepo");
+  });
 });
 
 // -- create() --
 
-Deno.test("RepoSetup.create() tests", {
-  sanitizeOps: false,
-  sanitizeResources: false,
-}, async (t) => {
-  await t.step("creates user repo when it does not exist", async () => {
+describe("RepoSetup.create() tests", () => {
+  let exitStub: sinon.SinonStub;
+
+  beforeEach(() => {
+    exitStub = stubExit();
+  });
+
+  afterEach(() => {
+    sinon.restore();
+  });
+
+  it("creates user repo when it does not exist", async () => {
     const client = buildClient();
     const mockRulesetInstance = {
-      get: spy(() => Promise.resolve(undefined)),
-      create: spy(() => Promise.resolve()),
-      update: spy(() => Promise.resolve()),
+      get: sinon.spy(() => Promise.resolve(undefined)),
+      create: sinon.spy(() => Promise.resolve()),
+      update: sinon.spy(() => Promise.resolve()),
     };
 
-    using stubGet = stubRepos(client.rest.repos, "get", () => {
+    const stubGet = stubRepos(client.rest.repos, "get", () => {
       throw error404;
     });
-    using stubAuth = stubUsers(
+    const stubAuth = stubUsers(
       client.rest.users,
       "getAuthenticated",
       () => Promise.resolve({ data: { login: "testuser" } }),
     );
-    using stubCreate = stubRepos(
+    const stubCreate = stubRepos(
       client.rest.repos,
       "createForAuthenticatedUser",
       () => Promise.resolve({ data: { name: "myrepo" } }),
     );
-    using _ = stubRuleset(mockRulesetInstance);
+    const rulesetStub = stubRuleset(mockRulesetInstance);
 
     await new RepoSetup(client, "myrepo").create();
 
-    expect(stubCreate.calls.length).toBe(1);
-    const params = stubCreate.calls[0].args[0] as any;
-    expect(params.name).toBe("myrepo");
-    expect(params.private).toBe(true);
+    expect(stubCreate.callCount).to.equal(1);
+    const params = stubCreate.firstCall.args[0] as any;
+    expect(params.name).to.equal("myrepo");
+    expect(params.private).to.equal(true);
 
-    // Verification of stub call counts
-    expect(stubGet.calls.length).toBe(1);
-    expect(stubAuth.calls.length).toBe(2);
+    expect(stubGet.callCount).to.equal(1);
+    expect(stubAuth.callCount).to.equal(2);
+    rulesetStub.restore();
   });
 
-  await t.step("skips repo creation when repo exists", async () => {
+  it("skips repo creation when repo exists", async () => {
     const client = buildClient();
     const mockRulesetInstance = {
-      get: spy(() => Promise.resolve(undefined)),
-      create: spy(() => Promise.resolve()),
-      update: spy(() => Promise.resolve()),
+      get: sinon.spy(() => Promise.resolve(undefined)),
+      create: sinon.spy(() => Promise.resolve()),
+      update: sinon.spy(() => Promise.resolve()),
     };
 
-    using stubGet = stubRepos(
+    const stubGet = stubRepos(
       client.rest.repos,
       "get",
       () => Promise.resolve({ data: { name: "myrepo" } }),
     );
-    using stubCreate = stubRepos(
+    const stubCreate = stubRepos(
       client.rest.repos,
       "createForAuthenticatedUser",
       () => Promise.resolve({ data: { name: "myrepo" } }),
     );
-    using _ = stubRuleset(mockRulesetInstance);
+    const rulesetStub = stubRuleset(mockRulesetInstance);
 
     await new RepoSetup(client, "myrepo", "someowner").create();
 
-    expect(stubGet.calls.length).toBe(1);
-    expect(stubCreate.calls.length).toBe(0);
+    expect(stubGet.callCount).to.equal(1);
+    expect(stubCreate.callCount).to.equal(0);
+    rulesetStub.restore();
   });
 
-  await t.step("applies ruleset with correct repo info", async () => {
+  it("applies ruleset with correct repo info", async () => {
     const client = buildClient();
     const rulesetCalls: Array<[any, string, string, string]> = [];
 
     const mockRulesetInstance = {
-      get: spy(() => Promise.resolve(undefined)),
-      create: spy(() => Promise.resolve()),
-      update: spy(() => Promise.resolve()),
+      get: sinon.spy(() => Promise.resolve(undefined)),
+      create: sinon.spy(() => Promise.resolve()),
+      update: sinon.spy(() => Promise.resolve()),
     };
 
     const origRuleset = internals.Ruleset;
@@ -217,21 +223,19 @@ Deno.test("RepoSetup.create() tests", {
     } as any;
     Mock.prototype = Ruleset.prototype;
     internals.Ruleset = Mock;
-    using _rulesetStub = {
-      [Symbol.dispose]: () => {
-        internals.Ruleset = origRuleset;
-      },
+    const restoreRuleset = () => {
+      internals.Ruleset = origRuleset;
     };
 
-    using stubGet = stubRepos(client.rest.repos, "get", () => {
+    const stubGet = stubRepos(client.rest.repos, "get", () => {
       throw error404;
     });
-    using stubAuth = stubUsers(
+    const stubAuth = stubUsers(
       client.rest.users,
       "getAuthenticated",
       () => Promise.resolve({ data: { login: "testuser" } }),
     );
-    using stubCreate = stubRepos(
+    const stubCreate = stubRepos(
       client.rest.repos,
       "createForAuthenticatedUser",
       () => Promise.resolve({ data: { name: "myrepo" } }),
@@ -239,135 +243,138 @@ Deno.test("RepoSetup.create() tests", {
 
     await new RepoSetup(client, "myrepo").create();
 
-    expect(rulesetCalls.length).toBe(1);
-    expect(rulesetCalls[0][1]).toBe("testuser");
-    expect(rulesetCalls[0][2]).toBe("myrepo");
-    expect(rulesetCalls[0][3]).toBe("default-branch");
+    expect(rulesetCalls.length).to.equal(1);
+    const [callClient, callOwner, callRepo, callName] = rulesetCalls[0]!;
+    expect(callClient).to.be.instanceOf(Octokit);
+    expect(callOwner).to.equal("testuser");
+    expect(callRepo).to.equal("myrepo");
+    expect(callName).to.equal("default-branch");
 
-    // Verification of stub call counts
-    expect(stubGet.calls.length).toBe(1);
-    expect(stubAuth.calls.length).toBe(2);
-    expect(stubCreate.calls.length).toBe(1);
+    expect(stubGet.callCount).to.equal(1);
+    expect(stubAuth.callCount).to.equal(2);
+    expect(stubCreate.callCount).to.equal(1);
+    restoreRuleset();
   });
 
-  await t.step("with org owner creates in org", async () => {
+  it("with org owner creates in org", async () => {
     const client = buildClient();
     const mockRulesetInstance = {
-      get: spy(() => Promise.resolve(undefined)),
-      create: spy(() => Promise.resolve()),
-      update: spy(() => Promise.resolve()),
+      get: sinon.spy(() => Promise.resolve(undefined)),
+      create: sinon.spy(() => Promise.resolve()),
+      update: sinon.spy(() => Promise.resolve()),
     };
 
-    using stubGet = stubRepos(client.rest.repos, "get", () => {
+    const stubGet = stubRepos(client.rest.repos, "get", () => {
       throw error404;
     });
-    using stubCreateInOrg = stubRepos(
+    const stubCreateInOrg = stubRepos(
       client.rest.repos,
       "createInOrg",
       () => Promise.resolve({ data: { name: "myrepo" } }),
     );
-    using stubCreateForUser = stubRepos(
+    const stubCreateForUser = stubRepos(
       client.rest.repos,
       "createForAuthenticatedUser",
       () => Promise.resolve({ data: { name: "myrepo" } }),
     );
-    using _ = stubRuleset(mockRulesetInstance);
+    const rulesetStub = stubRuleset(mockRulesetInstance);
 
     await new RepoSetup(client, "myrepo", "myorg").create();
 
-    expect(stubCreateInOrg.calls.length).toBe(1);
-    expect(stubCreateForUser.calls.length).toBe(0);
-    const params = stubCreateInOrg.calls[0].args[0] as any;
-    expect(params.org).toBe("myorg");
+    expect(stubCreateInOrg.callCount).to.equal(1);
+    expect(stubCreateForUser.callCount).to.equal(0);
+    const params = stubCreateInOrg.firstCall.args[0] as any;
+    expect(params.org).to.equal("myorg");
 
-    // Verification of stub call counts
-    expect(stubGet.calls.length).toBe(1);
+    expect(stubGet.callCount).to.equal(1);
+    rulesetStub.restore();
   });
 
-  await t.step("updates ruleset when it already exists", async () => {
+  it("updates ruleset when it already exists", async () => {
     const client = buildClient();
     let updateCalled = false;
     const mockRulesetInstance = {
-      get: spy(() => Promise.resolve({ id: 42 })),
-      create: spy(() => Promise.resolve()),
-      update: spy(() => {
+      get: sinon.spy(() => Promise.resolve({ id: 42 })),
+      create: sinon.spy(() => Promise.resolve()),
+      update: sinon.spy(() => {
         updateCalled = true;
         return Promise.resolve();
       }),
     };
 
-    using stubGet = stubRepos(
+    const stubGet = stubRepos(
       client.rest.repos,
       "get",
       () => Promise.resolve({ data: { name: "myrepo" } }),
     );
-    using _ = stubRuleset(mockRulesetInstance);
+    const rulesetStub = stubRuleset(mockRulesetInstance);
 
     await new RepoSetup(client, "myrepo", "someowner").create();
 
-    expect(updateCalled).toBe(true);
-    // Verification of stub call counts
-    expect(stubGet.calls.length).toBe(1);
+    expect(updateCalled).to.equal(true);
+    expect(stubGet.callCount).to.equal(1);
+    rulesetStub.restore();
   });
 
-  await t.step("calls Deno.exit on repo creation error", async () => {
+  it("calls process.exit on repo creation error", async () => {
     const client = buildClient();
     const mockRulesetInstance = {
-      get: spy(() => Promise.resolve(undefined)),
-      create: spy(() => Promise.resolve()),
-      update: spy(() => Promise.resolve()),
+      get: sinon.spy(() => Promise.resolve(undefined)),
+      create: sinon.spy(() => Promise.resolve()),
+      update: sinon.spy(() => Promise.resolve()),
     };
 
-    using stubGet = stubRepos(client.rest.repos, "get", () => {
+    const stubGet = stubRepos(client.rest.repos, "get", () => {
       throw error404;
     });
-    using stubAuth = stubUsers(client.rest.users, "getAuthenticated", () => {
+    const stubAuth = stubUsers(client.rest.users, "getAuthenticated", () => {
       throw new Error("auth failed");
     });
-    using _ = stubRuleset(mockRulesetInstance);
+    const rulesetStub = stubRuleset(mockRulesetInstance);
 
-    await expect(new RepoSetup(client, "myrepo").create()).rejects.toThrow(
-      /Deno\.exit/,
+    await expect(new RepoSetup(client, "myrepo").create()).to.be.rejectedWith(
+      /process\.exit/,
     );
 
-    // Verification of stub call counts
-    expect(stubAuth.calls.length).toBe(1);
-    expect(stubGet.calls.length).toBe(0);
+    expect(stubAuth.callCount).to.equal(1);
+    expect(stubGet.callCount).to.equal(0);
+    rulesetStub.restore();
   });
 
-  await t.step("calls Deno.exit on ruleset error", async () => {
+  it("calls process.exit on ruleset error", async () => {
     const client = buildClient();
     const mockRulesetInstance = {
-      get: spy(() => Promise.reject(new Error("ruleset error"))),
-      create: spy(() => Promise.resolve()),
-      update: spy(() => Promise.resolve()),
+      get: sinon.spy(() => Promise.reject(new Error("ruleset error"))),
+      create: sinon.spy(() => Promise.resolve()),
+      update: sinon.spy(() => Promise.resolve()),
     };
 
-    using stubGet = stubRepos(
+    const stubGet = stubRepos(
       client.rest.repos,
       "get",
       () => Promise.resolve({ data: { name: "myrepo" } }),
     );
-    using _ = stubRuleset(mockRulesetInstance);
+    const rulesetStub = stubRuleset(mockRulesetInstance);
 
-    await expect(new RepoSetup(client, "myrepo", "owner").create()).rejects
-      .toThrow(/Deno\.exit/);
+    await expect(
+      new RepoSetup(client, "myrepo", "owner").create(),
+    ).to.be.rejectedWith(/process\.exit/);
 
-    // Verification of stub call counts
-    expect(stubGet.calls.length).toBe(1);
+    expect(stubGet.callCount).to.equal(1);
+    rulesetStub.restore();
   });
 
-  await t.step("re-throws non-404 error from repos.get()", async () => {
+  it("re-throws non-404 error from repos.get()", async () => {
     const client = buildClient();
 
-    using stubGet = stubRepos(client.rest.repos, "get", () => {
+    const stubGet = stubRepos(client.rest.repos, "get", () => {
       throw error500;
     });
 
-    await expect(new RepoSetup(client, "myrepo", "owner").create()).rejects
-      .toThrow(/Deno\.exit/);
+    await expect(
+      new RepoSetup(client, "myrepo", "owner").create(),
+    ).to.be.rejectedWith(/process\.exit/);
 
-    // Verification of stub call counts
-    expect(stubGet.calls.length).toBe(1);
+    expect(stubGet.callCount).to.equal(1);
   });
 });
