@@ -21,5 +21,5 @@ The pre-push hook, run by [lefthook](https://lefthook.dev/), runs `check` and `t
 
 ## Pull Requests
 
-* Title pull requests per [.github/commits.md](.github/commits.md).
+* Title pull requests per [.github/commits.md](.github/commits.md). Only the PR title and description need to follow the format; branch commit messages do not.
 * Keep pull request descriptions terse and minimal.
