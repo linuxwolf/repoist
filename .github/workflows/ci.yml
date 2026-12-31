@@ -8,6 +8,10 @@ on:
         description: "Build and upload binaries"
         type: boolean
         default: false
+    secrets:
+      CODECOV_TOKEN:
+        description: "Token for uploading coverage to Codecov"
+        required: false
 
 permissions:
   contents: read
