@@ -15,3 +15,4 @@
 * Add tools with `mise use --pin`.
 * Expect outside contributors; treat PR code as untrusted in workflows.
 * Runtime is Bun: `bun test` with chai assertions and sinon mocks; `chai-as-promised` is preloaded via [bunfig.toml](../bunfig.toml).
+* Build output goes in `target/` (gitignored): `mise run build` compiles single binaries there.

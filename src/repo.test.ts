@@ -73,7 +73,7 @@ describe("RepoSetup.constructor tests", () => {
   it("owner is optional", () => {
     const rs = new RepoSetup(client, "myrepo");
     expect(rs.repo).to.equal("myrepo");
-    expect(rs.owner).to.be.undefined;
+    expect(rs.owner).to.equal(undefined);
   });
 });
 
@@ -96,7 +96,7 @@ describe("RepoSetup.open() tests", () => {
   it("without owner", () => {
     const rs = RepoSetup.open("myrepo", undefined, "test-token");
     expect(rs).to.be.instanceOf(RepoSetup);
-    expect(rs.owner).to.be.undefined;
+    expect(rs.owner).to.equal(undefined);
     expect(rs.repo).to.equal("myrepo");
   });
 
@@ -109,7 +109,7 @@ describe("RepoSetup.open() tests", () => {
     const rs = RepoSetup.open("myrepo");
     expect(rs).to.be.instanceOf(RepoSetup);
     expect(rs.repo).to.equal("myrepo");
-    expect(rs.owner).to.be.undefined;
+    expect(rs.owner).to.equal(undefined);
   });
 
   it("uses fallback env var GITHUB_TOKEN when auth is missing", () => {
@@ -120,7 +120,7 @@ describe("RepoSetup.open() tests", () => {
 
     const rs = RepoSetup.open("myrepo");
     expect(rs).to.be.instanceOf(RepoSetup);
-    expect(rs.owner).to.be.undefined;
+    expect(rs.owner).to.equal(undefined);
     expect(rs.repo).to.equal("myrepo");
   });
 });
@@ -128,10 +128,8 @@ describe("RepoSetup.open() tests", () => {
 // -- create() --
 
 describe("RepoSetup.create() tests", () => {
-  let exitStub: sinon.SinonStub;
-
   beforeEach(() => {
-    exitStub = stubExit();
+    stubExit();
   });
 
   afterEach(() => {
