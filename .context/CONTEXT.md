@@ -4,6 +4,7 @@
 * [CONTRIBUTING.md](../CONTRIBUTING.md): setup, checks, and pull requests
 * [.github/commits.md](../.github/commits.md): commit and PR title rules
 * [mise.toml](../mise.toml): tools, environment, and tasks
+* [package.json](../package.json): Bun project, dependencies, and scripts
 * [.devcontainer/](../.devcontainer/): development container
 * [.github/workflows/](../.github/workflows/): CI/CD
 
@@ -13,3 +14,4 @@
 * Keep documentation and PR descriptions terse and minimal.
 * Add tools with `mise use --pin`.
 * Expect outside contributors; treat PR code as untrusted in workflows.
+* Runtime is Bun: `bun test` with chai assertions and sinon mocks; `chai-as-promised` is preloaded via [bunfig.toml](../bunfig.toml).

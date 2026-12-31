@@ -1,11 +1,13 @@
-// deno-lint-ignore-file no-explicit-any
+import { afterEach, describe, it } from "bun:test";
 import { Octokit } from "octokit";
+import { expect } from "chai";
+import sinon from "sinon";
 import { Ruleset } from "./ruleset.ts";
-import { stub } from "@std/testing/mock";
-import { expect } from "@std/expect";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 function stubRepos(repoObj: any, methodName: string, impl: any) {
-  return stub(repoObj, methodName, impl as any) as any;
+  return sinon.stub(repoObj, methodName).callsFake(() => impl());
 }
 
 function buildClient() {
@@ -14,33 +16,37 @@ function buildClient() {
 
 // -- Constructor --
 
-Deno.test("Ruleset.constructor tests", async (t) => {
+describe("Ruleset.constructor tests", () => {
   const client = buildClient();
 
-  await t.step("sets owner, repo, and name", () => {
+  it("sets owner, repo, and name", () => {
     const rs = new Ruleset(client, "myowner", "myrepo", "myruleset");
-    expect(rs.owner).toBe("myowner");
-    expect(rs.repo).toBe("myrepo");
-    expect(rs.name).toBe("myruleset");
+    expect(rs.owner).to.equal("myowner");
+    expect(rs.repo).to.equal("myrepo");
+    expect(rs.name).to.equal("myruleset");
   });
 });
 
-Deno.test("Ruleset.id tests", async (t) => {
+describe("Ruleset.id tests", () => {
   const client = buildClient();
   const rs = new Ruleset(client, "o", "r", "n");
 
-  await t.step("is undefined before get()", () => {
-    expect(rs.id).toBeUndefined();
+  it("is undefined before get()", () => {
+    expect(rs.id).to.be.undefined;
   });
 });
 
 // -- get() --
 
-Deno.test("Ruleset.get() tests", async (t) => {
+describe("Ruleset.get() tests", () => {
   const client = buildClient();
 
-  await t.step("returns matching ruleset and sets id", async () => {
-    using rulesetStub = stubRepos(
+  afterEach(() => {
+    sinon.restore();
+  });
+
+  it("returns matching ruleset and sets id", async () => {
+    const rulesetStub = stubRepos(
       client.rest.repos,
       "getRepoRulesets",
       () =>
@@ -55,17 +61,16 @@ Deno.test("Ruleset.get() tests", async (t) => {
     const rs = new Ruleset(client, "owner", "repo", "myruleset");
     const result = await rs.get();
 
-    expect(result).toBeDefined();
-    expect(result!.id).toBe(99);
-    expect(result!.name).toBe("myruleset");
-    expect(rs.id).toBe(99);
+    expect(result).to.be.an("object").that.is.not.undefined;
+    expect(result!.id).to.equal(99);
+    expect(result!.name).to.equal("myruleset");
+    expect(rs.id).to.equal(99);
 
-    // Verification of stub call count
-    expect(rulesetStub.calls.length).toBe(1);
+    expect(rulesetStub.callCount).to.equal(1);
   });
 
-  await t.step("returns undefined when no match", async () => {
-    using rulesetStub = stubRepos(
+  it("returns undefined when no match", async () => {
+    const rulesetStub = stubRepos(
       client.rest.repos,
       "getRepoRulesets",
       () => Promise.resolve({ data: [{ id: 42, name: "other" }] }),
@@ -74,15 +79,14 @@ Deno.test("Ruleset.get() tests", async (t) => {
     const rs = new Ruleset(client, "owner", "repo", "myruleset");
     const result = await rs.get();
 
-    expect(result).toBeUndefined();
-    expect(rs.id).toBeUndefined();
+    expect(result).to.be.undefined;
+    expect(rs.id).to.be.undefined;
 
-    // Verification of stub call count
-    expect(rulesetStub.calls.length).toBe(1);
+    expect(rulesetStub.callCount).to.equal(1);
   });
 
-  await t.step("calls API with owner and repo", async () => {
-    using getSpy = stubRepos(
+  it("calls API with owner and repo", async () => {
+    const getSpy = stubRepos(
       client.rest.repos,
       "getRepoRulesets",
       () => Promise.resolve({ data: [] }),
@@ -91,8 +95,8 @@ Deno.test("Ruleset.get() tests", async (t) => {
     const rs = new Ruleset(client, "testowner", "testrepo", "myruleset");
     await rs.get();
 
-    expect(getSpy.calls.length).toBe(1);
-    expect(getSpy.calls[0].args[0]).toEqual({
+    expect(getSpy.callCount).to.equal(1);
+    expect(getSpy.firstCall.args[0]).to.deep.equal({
       owner: "testowner",
       repo: "testrepo",
     });
@@ -101,119 +105,121 @@ Deno.test("Ruleset.get() tests", async (t) => {
 
 // -- create() --
 
-Deno.test("Ruleset.create() tests", async (t) => {
+describe("Ruleset.create() tests", () => {
   const client = buildClient();
 
-  await t.step(
-    "calls API with owner, repo, name and all default params",
-    async () => {
-      using createSpy = stubRepos(
-        client.rest.repos,
-        "createRepoRuleset",
-        () => Promise.resolve({}),
-      );
+  afterEach(() => {
+    sinon.restore();
+  });
 
-      await new Ruleset(client, "owner", "repo", "myruleset").create();
+  it("calls API with owner, repo, name and all default params", async () => {
+    const createSpy = stubRepos(
+      client.rest.repos,
+      "createRepoRuleset",
+      () => Promise.resolve({}),
+    );
 
-      expect(createSpy.calls.length).toBe(1);
-      const params = createSpy.calls[0].args[0];
+    await new Ruleset(client, "owner", "repo", "myruleset").create();
 
-      // Base params
-      expect(params.owner).toBe("owner");
-      expect(params.repo).toBe("repo");
-      expect(params.name).toBe("myruleset");
-      expect(params.target).toBe("branch");
-      expect(params.enforcement).toBe("active");
+    expect(createSpy.callCount).to.equal(1);
+    const params = createSpy.firstCall.args[0];
 
-      // Conditions
-      expect(params.conditions).toEqual({
-        ref_name: {
-          include: ["~DEFAULT_BRANCH"],
-          exclude: [],
-        },
-      });
+    // Base params
+    expect(params.owner).to.equal("owner");
+    expect(params.repo).to.equal("repo");
+    expect(params.name).to.equal("myruleset");
+    expect(params.target).to.equal("branch");
+    expect(params.enforcement).to.equal("active");
 
-      // Rules presence
-      const ruleTypes = params.rules.map((r: { type: string }) => r.type);
-      expect(ruleTypes).toContain("deletion");
-      expect(ruleTypes).toContain("required_linear_history");
-      expect(ruleTypes).toContain("required_signatures");
-      expect(ruleTypes).toContain("non_fast_forward");
-      expect(ruleTypes).toContain("pull_request");
-      expect(ruleTypes).toContain("required_status_checks");
+    // Conditions
+    expect(params.conditions).to.deep.equal({
+      ref_name: {
+        include: ["~DEFAULT_BRANCH"],
+        exclude: [],
+      },
+    });
 
-      // Detailed rule parameters
-      const pr = params.rules.find((r: { type: string }) =>
-        r.type === "pull_request"
-      );
-      expect(pr.parameters).toEqual({
-        allowed_merge_methods: ["squash"],
-        dismiss_stale_reviews_on_push: false,
-        require_code_owner_review: false,
-        require_last_push_approval: false,
-        required_approving_review_count: 0,
-        required_review_thread_resolution: false,
-      });
+    // Rules presence
+    const ruleTypes = params.rules.map((r: { type: string }) => r.type);
+    expect(ruleTypes).to.include("deletion");
+    expect(ruleTypes).to.include("required_linear_history");
+    expect(ruleTypes).to.include("required_signatures");
+    expect(ruleTypes).to.include("non_fast_forward");
+    expect(ruleTypes).to.include("pull_request");
+    expect(ruleTypes).to.include("required_status_checks");
 
-      const sc = params.rules.find((r: { type: string }) =>
-        r.type === "required_status_checks"
-      );
-      expect(sc.parameters).toEqual({
-        do_not_enforce_on_create: true,
-        required_status_checks: [
-          { context: "tests", integration_id: 15368 },
-          { context: "coding-checks", integration_id: 15368 },
-          { context: "lint-pr-title", integration_id: 15368 },
-        ],
-        strict_required_status_checks_policy: false,
-      });
-    },
-  );
+    // Detailed rule parameters
+    const pr = params.rules.find((r: { type: string }) =>
+      r.type === "pull_request"
+    );
+    expect(pr.parameters).to.deep.equal({
+      allowed_merge_methods: ["squash"],
+      dismiss_stale_reviews_on_push: false,
+      require_code_owner_review: false,
+      require_last_push_approval: false,
+      required_approving_review_count: 0,
+      required_review_thread_resolution: false,
+    });
+
+    const sc = params.rules.find((r: { type: string }) =>
+      r.type === "required_status_checks"
+    );
+    expect(sc.parameters).to.deep.equal({
+      do_not_enforce_on_create: true,
+      required_status_checks: [
+        { context: "tests", integration_id: 15368 },
+        { context: "coding-checks", integration_id: 15368 },
+        { context: "lint-pr-title", integration_id: 15368 },
+      ],
+      strict_required_status_checks_policy: false,
+    });
+  });
 });
 
 // -- update() --
 
-Deno.test("Ruleset.update() tests", async (t) => {
+describe("Ruleset.update() tests", () => {
   const client = buildClient();
 
-  await t.step(
-    "calls API with all required params including ruleset_id",
-    async () => {
-      using getStub = stubRepos(
-        client.rest.repos,
-        "getRepoRulesets",
-        () => Promise.resolve({ data: [{ id: 77, name: "myruleset" }] }),
-      );
+  afterEach(() => {
+    sinon.restore();
+  });
 
-      using updateSpy = stubRepos(
-        client.rest.repos,
-        "updateRepoRuleset",
-        () => Promise.resolve({}),
-      );
+  it("calls API with all required params including ruleset_id", async () => {
+    const getStub = stubRepos(
+      client.rest.repos,
+      "getRepoRulesets",
+      () => Promise.resolve({ data: [{ id: 77, name: "myruleset" }] }),
+    );
 
-      const rs = new Ruleset(client, "owner", "repo", "myruleset");
+    const updateSpy = stubRepos(
+      client.rest.repos,
+      "updateRepoRuleset",
+      () => Promise.resolve({}),
+    );
 
-      await rs.get();
-      expect(rs.id).toBe(77);
-      expect(getStub.calls.length).toBe(1);
+    const rs = new Ruleset(client, "owner", "repo", "myruleset");
 
-      await rs.update();
+    await rs.get();
+    expect(rs.id).to.equal(77);
+    expect(getStub.callCount).to.equal(1);
 
-      expect(updateSpy.calls.length).toBe(1);
-      const params = updateSpy.calls[0].args[0];
+    await rs.update();
 
-      expect(params.owner).toBe("owner");
-      expect(params.repo).toBe("repo");
-      expect(params.name).toBe("myruleset");
-      expect(params.ruleset_id).toBe(77);
-      expect(params.target).toBe("branch");
-      expect(params.enforcement).toBe("active");
-      expect(params.conditions).toEqual({
-        ref_name: {
-          include: ["~DEFAULT_BRANCH"],
-          exclude: [],
-        },
-      });
-    },
-  );
+    expect(updateSpy.callCount).to.equal(1);
+    const params = updateSpy.firstCall.args[0];
+
+    expect(params.owner).to.equal("owner");
+    expect(params.repo).to.equal("repo");
+    expect(params.name).to.equal("myruleset");
+    expect(params.ruleset_id).to.equal(77);
+    expect(params.target).to.equal("branch");
+    expect(params.enforcement).to.equal("active");
+    expect(params.conditions).to.deep.equal({
+      ref_name: {
+        include: ["~DEFAULT_BRANCH"],
+        exclude: [],
+      },
+    });
+  });
 });

@@ -1,7 +1,7 @@
 [tools]
 arbitre = "3.2.0"
 bat = "0.27.0"
-deno = "2.9.10"
+bun = "1.4.5"
 gh = "2.108.0"
 lefthook = "2.3.3"
 shellcheck = "0.12.0"
@@ -9,18 +9,24 @@ shellcheck = "0.12.0"
 # Non-secret environment variables shared by everyone; put local values in mise.local.toml
 [env]
 
+[tasks.install]
+description = "Install dependencies from the frozen lockfile"
+run = "bun install --frozen-lockfile"
+
 [tasks."lint:actions"]
 description = "Lint GitHub Actions workflows"
 run = "arbitre"
 
-[tasks."lint:deno"]
-description = "Format-check and lint Deno code"
-run = "deno task check"
+[tasks."lint:types"]
+description = "Type-check TypeScript"
+depends = ["install"]
+run = "bun run check"
 
 [tasks.check]
 description = "Run all checks"
 depends = ["lint:*"]
 
 [tasks.test]
-description = "Run Deno tests with coverage"
-run = "deno task test"
+description = "Run Bun tests"
+depends = ["install"]
+run = "bun test"

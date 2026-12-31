@@ -21,5 +21,6 @@ mise.*.local.toml
 
 # Build output, caches, and temporary files
 /.cache
+/node_modules/
 /target/
 tmp/
