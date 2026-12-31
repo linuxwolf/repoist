@@ -15,7 +15,7 @@ run = "arbitre"
 
 [tasks."lint:types"]
 description = "Type-check TypeScript"
-run = "bun run check"
+run = "bun install --frozen-lockfile && bun run check"
 
 [tasks.check]
 description = "Run all checks"
@@ -23,4 +23,4 @@ depends = ["lint:*"]
 
 [tasks.test]
 description = "Run Bun tests"
-run = "bun test"
+run = "bun install --frozen-lockfile && bun test"
