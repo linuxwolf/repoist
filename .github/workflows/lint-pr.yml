@@ -1,0 +1,43 @@
+name: Lint PR
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # Job IDs are the check names required by the default-branch ruleset; keep them in sync.
+  lint-pr-title:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Check PR title follows Conventional Commits
+        uses: amannn/action-semantic-pull-request@b0fd9c20aede61f407aa35cbbc880859a51ceac5 # v6.1.5
+        with:
+          # Documented in .github/commits.md; keep them in sync.
+          types: |
+            feat
+            fix
+            chore
+            refactor
+            revert
+          requireScope: true
+          # The last entry allows any lowercase word or hyphenated name.
+          scopes: |
+            deps
+            docs
+            build
+            release
+            main
+            [a-z][a-z0-9]*(-[a-z0-9]+)*
+          subjectPattern: ^(?![A-Z]).+$
+          subjectPatternError: The message "{subject}" must not start with a capital letter.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

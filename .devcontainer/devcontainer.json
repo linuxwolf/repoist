@@ -1,0 +1,25 @@
+{
+  "name": "${localWorkspaceFolderBasename}",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "remoteUser": "vscode",
+  // Passed through from the host when set
+  "remoteEnv": {
+    "GH_TOKEN": "${localEnv:GH_TOKEN}",
+    "GITHUB_TOKEN": "${localEnv:GITHUB_TOKEN}"
+  },
+  // Trust is stored in the container, so it is only needed once per (re)build
+  "postCreateCommand": "mise trust",
+  // Runs on every start, to pick up changes to mise.toml
+  "postStartCommand": "devcontainer-post-start",
+  "waitFor": "postStartCommand",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "EditorConfig.EditorConfig",
+        "hverlin.mise-vscode"
+      ]
+    }
+  }
+}
