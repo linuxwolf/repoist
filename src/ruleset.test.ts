@@ -32,7 +32,7 @@ describe("Ruleset.id tests", () => {
   const rs = new Ruleset(client, "o", "r", "n");
 
   it("is undefined before get()", () => {
-    expect(rs.id).to.be.undefined;
+    expect(rs.id).to.equal(undefined);
   });
 });
 
@@ -61,7 +61,7 @@ describe("Ruleset.get() tests", () => {
     const rs = new Ruleset(client, "owner", "repo", "myruleset");
     const result = await rs.get();
 
-    expect(result).to.be.an("object").that.is.not.undefined;
+    expect(result).to.not.equal(undefined);
     expect(result!.id).to.equal(99);
     expect(result!.name).to.equal("myruleset");
     expect(rs.id).to.equal(99);
@@ -79,8 +79,8 @@ describe("Ruleset.get() tests", () => {
     const rs = new Ruleset(client, "owner", "repo", "myruleset");
     const result = await rs.get();
 
-    expect(result).to.be.undefined;
-    expect(rs.id).to.be.undefined;
+    expect(result).to.equal(undefined);
+    expect(rs.id).to.equal(undefined);
 
     expect(rulesetStub.callCount).to.equal(1);
   });

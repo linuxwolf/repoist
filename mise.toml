@@ -4,6 +4,7 @@ bat = "0.27.0"
 bun = "1.4.5"
 gh = "2.108.0"
 lefthook = "2.3.3"
+oxlint = "1.100.0"
 shellcheck = "0.12.0"
 
 # Non-secret environment variables shared by everyone; put local values in mise.local.toml
@@ -17,6 +18,10 @@ run = "bun install --frozen-lockfile"
 description = "Lint GitHub Actions workflows"
 run = "arbitre"
 
+[tasks."lint:ox"]
+description = "Lint TypeScript with oxlint"
+run = "oxlint --deny=warnings"
+
 [tasks."lint:types"]
 description = "Type-check TypeScript"
 depends = ["install"]
@@ -27,6 +32,11 @@ description = "Run all checks"
 depends = ["lint:*"]
 
 [tasks.test]
-description = "Run Bun tests"
+description = "Run Bun tests with coverage"
 depends = ["install"]
-run = "bun test"
+run = "bun test --coverage"
+
+[tasks.build]
+description = "Compile single-binary releases for all targets"
+depends = ["install"]
+run = "bun run build"
