@@ -101,6 +101,10 @@ describe("buildCommand() tests", () => {
   it("passes the resolved visibility to RepoSetup.open", async () => {
     const command = buildCommand();
     captureExit(command);
+    Object.defineProperty(process, "env", {
+      value: { ...process.env, GITHUB_TOKEN: "test-token" },
+      configurable: true,
+    });
     sinon.stub(RepoSetup.prototype, "create").resolves(undefined);
     const open = sinon.spy(RepoSetup, "open");
 
@@ -116,6 +120,10 @@ describe("buildCommand() tests", () => {
   it("does not pass visibility without --apply-visibility", async () => {
     const command = buildCommand();
     captureExit(command);
+    Object.defineProperty(process, "env", {
+      value: { ...process.env, GITHUB_TOKEN: "test-token" },
+      configurable: true,
+    });
     sinon.stub(RepoSetup.prototype, "create").resolves(undefined);
     const open = sinon.spy(RepoSetup, "open");
 
