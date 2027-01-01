@@ -1,7 +1,7 @@
 import { afterEach, describe, it } from "bun:test";
 import { expect } from "chai";
 import sinon from "sinon";
-import { buildCommand, parseRepoSpec } from "./main.ts";
+import { buildCommand, parseRepoSpec } from "./cli.ts";
 import { RepoSetup } from "./repo.ts";
 
 describe("parseRepoSpec() tests", () => {
