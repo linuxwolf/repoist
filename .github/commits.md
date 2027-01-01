@@ -55,3 +55,13 @@ Most changes are `feat`, `fix`, or `chore`.
 | `<name>` | A significant subsystem or concept, as a lowercase word or hyphenated name |
 
 Releases are driven by [release-please](https://github.com/googleapis/release-please): only `feat`, `fix`, `perf`, and `revert` (and breaking changes) bump versions, and `chore` never does. So keep `(main)`-scoped PRs to `chore` housekeeping; they are ignored by releases.
+
+## Labels
+
+Issues and pull requests are categorized with labels named `<category>: <value>`:
+
+* `type:` mirrors the commit types above (`type: feat`, `type: fix`, `type: chore`, `type: refactor`, `type: revert`).
+* `scope:` mirrors the commit scopes above (`scope: deps`, `scope: docs`, `scope: build`, `scope: release`, `scope: main`), plus a label per significant subsystem scope as it appears.
+* `status:` triage outcomes (`status: needs-info`, `status: wontfix`, `status: duplicate`, `status: invalid`).
+
+`good first issue` and `help wanted` are kept unprefixed. The `autorelease:` labels are managed by release-please; don't apply or modify them.
