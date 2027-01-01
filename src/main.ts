@@ -1,18 +1,30 @@
+import { Command } from "commander";
+import pkg from "../package.json" with { type: "json" };
 import { RepoSetup } from "./repo.ts";
 
-async function main(args: string[]) {
-  const spec = args[0]?.split("/");
-  if (!spec) {
-    console.error("expected one argument for repo name");
-    process.exit(1);
-  }
-  const name = spec.length == 2 ? spec[1]! : spec[0]!;
-  const owner: string | undefined = spec[1] || undefined;
+export function parseRepoSpec(spec: string): { name: string; owner?: string } {
+  const parts = spec.split("/");
+  const name = parts.length == 2 ? parts[1]! : parts[0]!;
+  const owner = parts.length == 2 ? parts[0]! : undefined;
+  return { name, owner };
+}
 
-  const repo = RepoSetup.open(name, owner);
-  await repo.create();
+export function buildCommand(): Command {
+  const program = new Command()
+    .name("repoist")
+    .description("Opinionated repository setup")
+    .version(pkg.version)
+    .arguments("<repo>");
+
+  program.action(async (repo: string) => {
+    const { name, owner } = parseRepoSpec(repo);
+    const setup = RepoSetup.open(name, owner);
+    await setup.create();
+  });
+
+  return program;
 }
 
 if (import.meta.main) {
-  await main(Bun.argv.slice(2));
+  await buildCommand().parseAsync();
 }
