@@ -5,6 +5,24 @@ import type { Endpoints } from "@octokit/types";
 type UserRepoCreateParameters = Endpoints["POST /user/repos"]["parameters"];
 type OrgRepoCreateParameters =
   Endpoints["POST /orgs/{org}/repos"]["parameters"];
+type RepoUpdateParameters = Endpoints["PATCH /repos/{owner}/{repo}"]["parameters"];
+
+// Standard repo settings. `private` applies to creation only; an update never
+// changes a repo's visibility, so it is stripped from update parameters.
+const REPO_SETTINGS = {
+  default_branch: "main",
+  private: true,
+  has_issues: true,
+  has_projects: true,
+  has_wiki: false,
+  allow_merge_commit: false,
+  allow_rebase_merge: false,
+  allow_squash_merge: true,
+  allow_auto_merge: true,
+  delete_branch_on_merge: true,
+  squash_merge_commit_title: "PR_TITLE",
+  squash_merge_commit_message: "PR_BODY",
+};
 
 interface RepoName {
   readonly owner: string;
@@ -30,6 +48,9 @@ export class RepoSetup {
       if (!path) {
         path = await this.#createRepo();
         console.log(`created repo ${path}`);
+      } else {
+        await this.#updateRepo(path);
+        console.log(`updated repo ${path}`);
       }
       repo = path;
     } catch (err) {
@@ -85,18 +106,8 @@ export class RepoSetup {
 
   async #createRepo() {
     const base = {
+      ...REPO_SETTINGS,
       name: this.repo,
-      default_branch: "main",
-      private: true,
-      has_issues: true,
-      has_projects: true,
-      has_wiki: false,
-      allow_merge_commit: false,
-      allow_rebase_merge: false,
-      allow_squash_merge: true,
-      delete_branch_on_merge: true,
-      squash_merge_commit_title: "PR_TITLE",
-      squash_merge_commit_message: "PR_BODY",
     };
 
     if (!this.owner) {
@@ -131,6 +142,16 @@ export class RepoSetup {
         name: repo.name,
       };
     }
+  }
+
+  async #updateRepo(repo: RepoName) {
+    const { private: _private, ...settings } = REPO_SETTINGS;
+    const params = {
+      ...settings,
+      owner: repo.owner,
+      repo: repo.name,
+    } as RepoUpdateParameters;
+    await this.#client.rest.repos.update(params);
   }
 
   static open(repo: string, owner?: string, auth?: string) {

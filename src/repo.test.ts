@@ -189,12 +189,20 @@ describe("RepoSetup.create() tests", () => {
       "createForAuthenticatedUser",
       () => Promise.resolve({ data: { name: "myrepo" } }),
     );
+    const stubUpdate = stubRepos(client.rest.repos, "update", () =>
+      Promise.resolve({ data: { name: "myrepo" } }));
     const rulesetStub = stubRuleset(mockRulesetInstance);
 
     await new RepoSetup(client, "myrepo", "someowner").create();
 
     expect(stubGet.callCount).to.equal(1);
     expect(stubCreate.callCount).to.equal(0);
+    expect(stubUpdate.callCount).to.equal(1);
+    const params = stubUpdate.firstCall.args[0] as any;
+    expect(params.owner).to.equal("someowner");
+    expect(params.repo).to.equal("myrepo");
+    expect(params.allow_auto_merge).to.equal(true);
+    expect("private" in params).to.equal(false);
     rulesetStub.restore();
   });
 
@@ -305,12 +313,15 @@ describe("RepoSetup.create() tests", () => {
       "get",
       () => Promise.resolve({ data: { name: "myrepo" } }),
     );
+    const stubUpdateRepo = stubRepos(client.rest.repos, "update", () =>
+      Promise.resolve({ data: { name: "myrepo" } }));
     const rulesetStub = stubRuleset(mockRulesetInstance);
 
     await new RepoSetup(client, "myrepo", "someowner").create();
 
     expect(updateCalled).to.equal(true);
     expect(stubGet.callCount).to.equal(1);
+    expect(stubUpdateRepo.callCount).to.equal(1);
     rulesetStub.restore();
   });
 
