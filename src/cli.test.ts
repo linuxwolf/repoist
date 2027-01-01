@@ -63,8 +63,11 @@ describe("buildCommand() tests", () => {
     };
   }
 
+  const env = process.env;
+
   afterEach(() => {
     sinon.restore();
+    Object.defineProperty(process, "env", { value: env, configurable: true });
   });
 
   it("errors when the repo argument is missing", async () => {
@@ -78,6 +81,10 @@ describe("buildCommand() tests", () => {
   it("runs the action with the parsed repo spec", async () => {
     const command = buildCommand();
     captureExit(command);
+    Object.defineProperty(process, "env", {
+      value: { ...process.env, GITHUB_TOKEN: "test-token" },
+      configurable: true,
+    });
     const create = sinon
       .stub(RepoSetup.prototype, "create")
       .resolves(undefined);
