@@ -206,6 +206,90 @@ describe("RepoSetup.create() tests", () => {
     rulesetStub.restore();
   });
 
+  it("applies explicit visibility on update", async () => {
+    const client = buildClient();
+    const mockRulesetInstance = {
+      get: sinon.spy(() => Promise.resolve(undefined)),
+      create: sinon.spy(() => Promise.resolve()),
+      update: sinon.spy(() => Promise.resolve()),
+    };
+
+    stubRepos(
+      client.rest.repos,
+      "get",
+      () => Promise.resolve({ data: { name: "myrepo" } }),
+    );
+    const stubUpdate = stubRepos(client.rest.repos, "update", () =>
+      Promise.resolve({ data: { name: "myrepo" } }));
+    const rulesetStub = stubRuleset(mockRulesetInstance);
+
+    await new RepoSetup(client, "myrepo", "someowner", false).create();
+
+    const params = stubUpdate.firstCall.args[0] as any;
+    expect(params.private).to.equal(false);
+    rulesetStub.restore();
+  });
+
+  it("creates with default private visibility", async () => {
+    const client = buildClient();
+    const mockRulesetInstance = {
+      get: sinon.spy(() => Promise.resolve(undefined)),
+      create: sinon.spy(() => Promise.resolve()),
+      update: sinon.spy(() => Promise.resolve()),
+    };
+
+    stubRepos(client.rest.repos, "get", () => {
+      throw error404;
+    });
+    stubUsers(
+      client.rest.users,
+      "getAuthenticated",
+      () => Promise.resolve({ data: { login: "testuser" } }),
+    );
+    const stubCreate = stubRepos(
+      client.rest.repos,
+      "createForAuthenticatedUser",
+      () => Promise.resolve({ data: { name: "myrepo" } }),
+    );
+    const rulesetStub = stubRuleset(mockRulesetInstance);
+
+    await new RepoSetup(client, "myrepo").create();
+
+    const params = stubCreate.firstCall.args[0] as any;
+    expect(params.private).to.equal(true);
+    rulesetStub.restore();
+  });
+
+  it("creates with explicit public visibility", async () => {
+    const client = buildClient();
+    const mockRulesetInstance = {
+      get: sinon.spy(() => Promise.resolve(undefined)),
+      create: sinon.spy(() => Promise.resolve()),
+      update: sinon.spy(() => Promise.resolve()),
+    };
+
+    stubRepos(client.rest.repos, "get", () => {
+      throw error404;
+    });
+    stubUsers(
+      client.rest.users,
+      "getAuthenticated",
+      () => Promise.resolve({ data: { login: "testuser" } }),
+    );
+    const stubCreate = stubRepos(
+      client.rest.repos,
+      "createForAuthenticatedUser",
+      () => Promise.resolve({ data: { name: "myrepo" } }),
+    );
+    const rulesetStub = stubRuleset(mockRulesetInstance);
+
+    await new RepoSetup(client, "myrepo", undefined, false).create();
+
+    const params = stubCreate.firstCall.args[0] as any;
+    expect(params.private).to.equal(false);
+    rulesetStub.restore();
+  });
+
   it("applies ruleset with correct repo info", async () => {
     const client = buildClient();
     const rulesetCalls: Array<[any, string, string, string]> = [];

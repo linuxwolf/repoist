@@ -9,16 +9,48 @@ export function parseRepoSpec(spec: string): { name: string; owner?: string } {
   return { name, owner };
 }
 
+export interface VisibilityOptions {
+  public?: boolean;
+  private?: boolean;
+  applyVisibility?: boolean;
+}
+
+// Returns the visibility to apply, or undefined when visibility is not
+// explicitly set (or set but not applied).
+export function resolveVisibility(
+  opts: VisibilityOptions,
+): boolean | undefined {
+  if (opts.public && opts.private) {
+    throw new Error("--public and --private are mutually exclusive");
+  }
+  if (!opts.applyVisibility) return undefined;
+  if (opts.public) return false;
+  if (opts.private) return true;
+  throw new Error("--apply-visibility requires --public or --private");
+}
+
 export function buildCommand(): Command {
   const program = new Command()
     .name("repoist")
     .description("Opinionated repository setup")
     .version(pkg.version)
-    .arguments("<repo>");
+    .arguments("<repo>")
+    .option("--public", "set the repository to public")
+    .option("--private", "set the repository to private (default)")
+    .option(
+      "--apply-visibility",
+      "apply the explicitly set visibility (without this, visibility is not changed)",
+    );
 
-  program.action(async (repo: string) => {
+  program.action(async (repo: string, opts: VisibilityOptions) => {
     const { name, owner } = parseRepoSpec(repo);
-    const setup = RepoSetup.open(name, owner);
+    let visibility: boolean | undefined;
+    try {
+      visibility = resolveVisibility(opts);
+    } catch (err) {
+      program.error((err as Error).message);
+    }
+    const setup = RepoSetup.open(name, owner, undefined, visibility);
     await setup.create();
   });
 

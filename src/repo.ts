@@ -33,11 +33,13 @@ export class RepoSetup {
   #client: Octokit;
   owner?: string;
   repo: string;
+  #visibility?: boolean;
 
-  constructor(client: Octokit, repo: string, owner?: string) {
+  constructor(client: Octokit, repo: string, owner?: string, visibility?: boolean) {
     this.#client = client;
     this.owner = owner;
     this.repo = repo;
+    this.#visibility = visibility;
   }
 
   async create() {
@@ -107,6 +109,7 @@ export class RepoSetup {
   async #createRepo() {
     const base = {
       ...REPO_SETTINGS,
+      private: this.#visibility ?? REPO_SETTINGS.private,
       name: this.repo,
     };
 
@@ -148,20 +151,22 @@ export class RepoSetup {
     const { private: _private, ...settings } = REPO_SETTINGS;
     const params = {
       ...settings,
+      // Visibility changes only when explicitly requested.
+      ...(this.#visibility !== undefined ? { private: this.#visibility } : {}),
       owner: repo.owner,
       repo: repo.name,
     } as RepoUpdateParameters;
     await this.#client.rest.repos.update(params);
   }
 
-  static open(repo: string, owner?: string, auth?: string) {
+  static open(repo: string, owner?: string, auth?: string, visibility?: boolean) {
     if (!auth) {
       auth = process.env.REPOIST_GITHUB_TOKEN ||
         process.env.GITHUB_TOKEN!;
     }
     const client = new internals.Octokit({ auth });
 
-    return new internals.RepoSetup(client, repo, owner);
+    return new internals.RepoSetup(client, repo, owner, visibility);
   }
 }
 
