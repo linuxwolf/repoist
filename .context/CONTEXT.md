@@ -2,7 +2,7 @@
 
 * [README.md](../README.md): purpose and usage
 * [CONTRIBUTING.md](../CONTRIBUTING.md): setup, checks, and pull requests
-* [.github/commits.md](../.github/commits.md): commit and PR title rules
+* [.github/commits.md](../.github/commits.md): commit and PR title rules, and label categories
 * [mise.toml](../mise.toml): tools, environment, and tasks
 * [package.json](../package.json): Bun project, dependencies, and scripts
 * [.devcontainer/](../.devcontainer/): development container
