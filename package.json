@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@octokit/types": "^16.0.0",
+    "commander": "^15.1.0",
     "octokit": "^5.0.5"
   }
 }

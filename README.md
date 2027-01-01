@@ -13,8 +13,13 @@ Running it again on the same repository is safe: existing settings and rulesets 
 ## USAGE
 
 ```sh
-repoist [owner/]repo
+repoist [options] [owner/]repo
 ```
+
+Options:
+
+* `-V, --version`: show the version.
+* `-h, --help`: show help.
 
 The repository is resolved against the authenticated user when no owner is given; an owner (user or organization) must be given explicitly otherwise. Authentication comes from the `REPOIST_GITHUB_TOKEN` or `GITHUB_TOKEN` environment variable.
 
