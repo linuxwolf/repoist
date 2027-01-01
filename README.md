@@ -4,8 +4,8 @@ Opinionated repository setup. This tool creates and/or updates the settings for 
 
 Given a repository, repoist will:
 
-* Create the repository if it does not exist, with the standard settings (private, main as the default branch, issues and projects enabled, squash-merge only with auto-merge allowed, branch deleted on merge). Repo visibility is never changed after creation.
-* Update the repository's settings if it does exist.
+* Create the repository if it does not exist, with the standard settings (private, main as the default branch, issues and projects enabled, squash-merge only with auto-merge allowed, branch deleted on merge).
+* Update the repository's settings if it does exist; visibility changes only with `--apply-visibility`.
 * Apply the `default-branch` ruleset if it does not exist, or update it if it does: protected default branch with linear history, signed commits, no force-pushes, squash-only pull-request merges, and the required status checks `tests`, `coding-checks`, and `lint-pr-title`.
 
 Running it again on the same repository is safe: existing settings and rulesets are updated in place, never duplicated.
@@ -20,6 +20,8 @@ Options:
 
 * `-V, --version`: show the version.
 * `-h, --help`: show help.
+* `--public` / `--private`: set the repository visibility (mutually exclusive; private is the default at creation).
+* `--apply-visibility`: apply the explicitly set visibility. Without it, an existing repository's visibility is not changed.
 
 The repository is resolved against the authenticated user when no owner is given; an owner (user or organization) must be given explicitly otherwise. Authentication comes from the `REPOIST_GITHUB_TOKEN` or `GITHUB_TOKEN` environment variable.
 
