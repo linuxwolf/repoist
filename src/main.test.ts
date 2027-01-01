@@ -1,6 +1,8 @@
-import { describe, it } from "bun:test";
+import { afterEach, describe, it } from "bun:test";
 import { expect } from "chai";
+import sinon from "sinon";
 import { buildCommand, parseRepoSpec } from "./main.ts";
+import { RepoSetup } from "./repo.ts";
 
 describe("parseRepoSpec() tests", () => {
   it("parses a bare repo name", () => {
@@ -30,6 +32,10 @@ describe("buildCommand() tests", () => {
     };
   }
 
+  afterEach(() => {
+    sinon.restore();
+  });
+
   it("errors when the repo argument is missing", async () => {
     const command = buildCommand();
     const capture = captureExit(command);
@@ -38,11 +44,19 @@ describe("buildCommand() tests", () => {
     expect(capture.exitCode).to.equal(1);
   });
 
-  it("parses the repo argument", () => {
+  it("runs the action with the parsed repo spec", async () => {
     const command = buildCommand();
     captureExit(command);
+    const create = sinon
+      .stub(RepoSetup.prototype, "create")
+      .resolves(undefined);
+    const open = sinon.spy(RepoSetup, "open");
 
-    const opts = command.parse(["myrepo"], { from: "user" });
-    expect(opts.args).to.deep.equal(["myrepo"]);
+    await command.parseAsync(["myowner/myrepo"], { from: "user" });
+
+    expect(open.callCount).to.equal(1);
+    expect(open.firstCall.args[0]).to.equal("myrepo");
+    expect(open.firstCall.args[1]).to.equal("myowner");
+    expect(create.callCount).to.equal(1);
   });
 });
