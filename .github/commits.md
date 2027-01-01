@@ -51,5 +51,7 @@ Most changes are `feat`, `fix`, or `chore`.
 | `docs` | Documentation |
 | `build` | Builds and CI/CD |
 | `release` | Triggering or completing a release |
-| `main` | Generic changes |
+| `main` | Generic housekeeping changes |
 | `<name>` | A significant subsystem or concept, as a lowercase word or hyphenated name |
+
+Releases are driven by [release-please](https://github.com/googleapis/release-please): only `feat`, `fix`, `perf`, and `revert` (and breaking changes) bump versions, and `chore` never does. So keep `(main)`-scoped PRs to `chore` housekeeping; they are ignored by releases.
