@@ -83,6 +83,7 @@ describe("RepoSetup.open() tests", () => {
   const env = process.env;
 
   afterEach(() => {
+    sinon.restore();
     Object.defineProperty(process, "env", { value: env, configurable: true });
   });
 
@@ -122,6 +123,30 @@ describe("RepoSetup.open() tests", () => {
     expect(rs).to.be.instanceOf(RepoSetup);
     expect(rs.owner).to.equal(undefined);
     expect(rs.repo).to.equal("myrepo");
+  });
+
+  it("falls back to gh auth token when env vars are missing", () => {
+    Object.defineProperty(process, "env", { value: {}, configurable: true });
+    const spawn = sinon.stub(Bun, "spawnSync").callsFake(() => ({
+      exitCode: 0,
+      stdout: new TextEncoder().encode("gh-token\n"),
+    }) as any);
+
+    const rs = RepoSetup.open("myrepo");
+    expect(rs).to.be.instanceOf(RepoSetup);
+    expect(rs.repo).to.equal("myrepo");
+    expect(spawn.callCount).to.equal(1);
+    expect(spawn.firstCall.args[0]).to.deep.equal(["gh", "auth", "token"]);
+  });
+
+  it("throws when no token is available from env or gh", () => {
+    Object.defineProperty(process, "env", { value: {}, configurable: true });
+    sinon.stub(Bun, "spawnSync").callsFake(() => ({
+      exitCode: 1,
+      stdout: new TextEncoder().encode(""),
+    }) as any);
+
+    expect(() => RepoSetup.open("myrepo")).to.throw(/no GitHub token/);
   });
 });
 

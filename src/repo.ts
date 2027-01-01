@@ -7,6 +7,17 @@ type OrgRepoCreateParameters =
   Endpoints["POST /orgs/{org}/repos"]["parameters"];
 type RepoUpdateParameters = Endpoints["PATCH /repos/{owner}/{repo}"]["parameters"];
 
+// Asks the GitHub CLI (expected in PATH) for a token; undefined when it has no login.
+function ghAuthToken(): string | undefined {
+  const proc = Bun.spawnSync(["gh", "auth", "token"], {
+    stdout: "pipe",
+    stderr: "ignore",
+  });
+  if (proc.exitCode !== 0) return undefined;
+  const token = new TextDecoder().decode(proc.stdout).trim();
+  return token || undefined;
+}
+
 // Standard repo settings. `private` applies to creation only; an update never
 // changes a repo's visibility, so it is stripped from update parameters.
 const REPO_SETTINGS = {
@@ -162,7 +173,12 @@ export class RepoSetup {
   static open(repo: string, owner?: string, auth?: string, visibility?: boolean) {
     if (!auth) {
       auth = process.env.REPOIST_GITHUB_TOKEN ||
-        process.env.GITHUB_TOKEN!;
+        process.env.GITHUB_TOKEN || ghAuthToken();
+    }
+    if (!auth) {
+      throw new Error(
+        "no GitHub token: set REPOIST_GITHUB_TOKEN or GITHUB_TOKEN, or log in with the GitHub CLI",
+      );
     }
     const client = new internals.Octokit({ auth });
 

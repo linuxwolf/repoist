@@ -23,7 +23,7 @@ Options:
 * `--public` / `--private`: set the repository visibility (mutually exclusive; private is the default at creation).
 * `--apply-visibility`: apply the explicitly set visibility; requires `--public` or `--private`. Without it, an existing repository's visibility is not changed.
 
-The repository is resolved against the authenticated user when no owner is given; an owner (user or organization) must be given explicitly otherwise. Authentication comes from the `REPOIST_GITHUB_TOKEN` or `GITHUB_TOKEN` environment variable.
+The repository is resolved against the authenticated user when no owner is given; an owner (user or organization) must be given explicitly otherwise. Authentication comes from the `REPOIST_GITHUB_TOKEN` or `GITHUB_TOKEN` environment variable, falling back to the GitHub CLI's token (`gh auth token`). The token is not validated ahead of time; a bad token surfaces as an API error.
 
 Examples:
 
