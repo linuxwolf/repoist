@@ -4,7 +4,8 @@ Opinionated repository setup. This tool creates and/or updates the settings for 
 
 Given a repository, repoist will:
 
-* Create the repository if it does not exist, with the standard settings (private, main as the default branch, issues and projects enabled, squash-merge only, branch deleted on merge).
+* Create the repository if it does not exist, with the standard settings (private, main as the default branch, issues and projects enabled, squash-merge only with auto-merge allowed, branch deleted on merge). Repo visibility is never changed after creation.
+* Update the repository's settings if it does exist.
 * Apply the `default-branch` ruleset if it does not exist, or update it if it does: protected default branch with linear history, signed commits, no force-pushes, squash-only pull-request merges, and the required status checks `tests`, `coding-checks`, and `lint-pr-title`.
 
 Running it again on the same repository is safe: existing settings and rulesets are updated in place, never duplicated.

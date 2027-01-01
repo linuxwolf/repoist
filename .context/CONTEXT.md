@@ -12,6 +12,7 @@
 
 * Ask about missing details; don't assume.
 * Keep documentation and PR descriptions terse and minimal.
+* Update documentation (README, CONTEXT, etc.) alongside code changes when behavior changes warrant it.
 * Add tools with `mise use --pin`.
 * Expect outside contributors; treat PR code as untrusted in workflows.
 * Runtime is Bun: `bun test` with chai assertions and sinon mocks; `chai-as-promised` is preloaded via [bunfig.toml](../bunfig.toml).
