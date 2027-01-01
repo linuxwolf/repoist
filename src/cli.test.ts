@@ -38,8 +38,9 @@ describe("resolveVisibility() tests", () => {
       .equal(true);
   });
 
-  it("is undefined with --apply-visibility alone", () => {
-    expect(resolveVisibility({ applyVisibility: true })).to.equal(undefined);
+  it("errors with --apply-visibility alone", () => {
+    expect(() => resolveVisibility({ applyVisibility: true }))
+      .to.throw(/requires --public or --private/);
   });
 
   it("throws when --public and --private are combined", () => {
@@ -123,6 +124,16 @@ describe("buildCommand() tests", () => {
 
     await command
       .parseAsync(["myrepo", "--public", "--private"], { from: "user" })
+      .catch(() => {});
+    expect(capture.exitCode).to.equal(1);
+  });
+
+  it("errors when --apply-visibility is given without --public or --private", async () => {
+    const command = buildCommand();
+    const capture = captureExit(command);
+
+    await command
+      .parseAsync(["myrepo", "--apply-visibility"], { from: "user" })
       .catch(() => {});
     expect(capture.exitCode).to.equal(1);
   });

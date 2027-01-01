@@ -21,7 +21,7 @@ Options:
 * `-V, --version`: show the version.
 * `-h, --help`: show help.
 * `--public` / `--private`: set the repository visibility (mutually exclusive; private is the default at creation).
-* `--apply-visibility`: apply the explicitly set visibility. Without it, an existing repository's visibility is not changed.
+* `--apply-visibility`: apply the explicitly set visibility; requires `--public` or `--private`. Without it, an existing repository's visibility is not changed.
 
 The repository is resolved against the authenticated user when no owner is given; an owner (user or organization) must be given explicitly otherwise. Authentication comes from the `REPOIST_GITHUB_TOKEN` or `GITHUB_TOKEN` environment variable.
 

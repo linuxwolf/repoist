@@ -26,7 +26,7 @@ export function resolveVisibility(
   if (!opts.applyVisibility) return undefined;
   if (opts.public) return false;
   if (opts.private) return true;
-  return undefined;
+  throw new Error("--apply-visibility requires --public or --private");
 }
 
 export function buildCommand(): Command {
